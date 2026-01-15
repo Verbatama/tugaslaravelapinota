@@ -13,4 +13,10 @@ class Item extends Model
         'nama_barang',
         'harga',
     ];
+
+    public function invoices()
+    {
+        return $this->belongsToMany(Invoice::class, 'invoice_items')
+            ->withPivot(['jumlah', 'total_harga']);
+    }
 }

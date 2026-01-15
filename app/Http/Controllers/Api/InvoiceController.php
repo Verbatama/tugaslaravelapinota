@@ -7,14 +7,19 @@ use Illuminate\Http\Request;
 use App\Models\Invoice;
 use Validator;               
 use App\Models\InvoiceItem;
+use App\Http\Resources\InvoiceResource;
 
 class InvoiceController extends Controller
 {
     
-   public function index(){
-        $invoices = Invoice::with('item')->get();
-        return response()->json($invoices);
+  public function index(){
+        return InvoiceResource::collection(Invoice::with('items')->get())
+            ->additional([
+                'status' => 200,
+                'message' => 'Invoices retrieved successfully',
+            ]);
     }
+    
     public function store(Request $request){
         
         $validate = Validator::make($request->all(), [
@@ -25,6 +30,7 @@ class InvoiceController extends Controller
             'items.*.id' => 'required|exists:items,id',
             'items.*.jumlah' => 'required|numeric',
         ]);
+       
 
         if ($validate->fails()) {
             return response()->json(['errors' => $validate->errors()], 422);
@@ -38,18 +44,26 @@ class InvoiceController extends Controller
 
         foreach ($request->items as $item ) {
             $itemData = Item::findOrFail($item['id']);
-            $invoice->item()->attach($itemData->id, [
+            $invoice->items()->attach($itemData->id, [
                 'jumlah' => $item['jumlah'],
                 'total_harga' => $itemData->harga * $item['jumlah'],
             ]);
         }
 
-        return response()->json($invoice, 201);
+        return (new InvoiceResource($invoice))
+            ->additional([
+                'status' => 201,
+                'message' => 'Invoice created successfully',
+            ]);
     }
 
     public function show($id) {
         $invoice = Invoice::with('items')->findOrFail($id);
-        return response()->json($invoice);
+        return (new InvoiceResource($invoice))
+            ->additional([
+                'status' => 200,
+                'message' => 'Invoice retrieved successfully',
+            ]);
     }
 }
 

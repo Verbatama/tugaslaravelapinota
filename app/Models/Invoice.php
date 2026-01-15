@@ -14,7 +14,7 @@ class Invoice extends Model
         'total_harga',
     ];
 
-    public function item()
+    public function items()
     {
         return $this->belongsToMany(Item::class, 'invoice_items')
                     ->withPivot('jumlah', 'total_harga');
